@@ -15,10 +15,11 @@
 const { Stash } = require('./stash');
 const { SeerShop } = require('./seer-shop');
 const { RitualShop } = require('./ritual-shop');
+const { WarSpoils } = require('./war-spoils');
 const { ItemGrid } = require('./item-grid');
 const { RewardList } = require('./reward-list');
 
-const LAYOUTS = [new RitualShop(), new SeerShop(), new Stash(), new ItemGrid(), new RewardList()]; // specific before general
+const LAYOUTS = [new RitualShop(), new SeerShop(), new WarSpoils(), new Stash(), new ItemGrid(), new RewardList()]; // specific before general
 
 // img: nativeImage of the whole display; dipWidth: display width in DIP.
 function createScreen(img, dipWidth, log = () => {}) {

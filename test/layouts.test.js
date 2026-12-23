@@ -23,6 +23,7 @@ const ids = (s, opts, list) => findLayouts(s, opts, list).map(l => l.layout.id);
 test('each shop is recognised by its own grid lines', () => {
   assert.deepStrictEqual(ids(screen(gridOf('ritual'), [[0, 0]])), ['ritual']);
   assert.deepStrictEqual(ids(screen(gridOf('seer'), [[0, 0]])), ['seer']);
+  assert.deepStrictEqual(ids(screen(gridOf('war-spoils'), [[0, 0]])), ['war-spoils']);
   assert.deepStrictEqual(ids(screen(gridOf('seer'), [[5, 7]])), ['seer']); // first goods already bought
   assert.deepStrictEqual(ids(screen(null)), []);
 });

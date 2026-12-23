@@ -93,6 +93,7 @@ Mac-версію треба збирати на самому Маці. Збір�
 - `common-grid-shop.js` (`CommonGridShop`) — спільна основа для магазинів із сіткою, впізнає магазин за лініями його сітки (вона завжди на тому самому місці) і читає товари клітинка за клітинкою;
 - `seer-shop.js` (`SeerShop`) — магазин Seer, наслідує `CommonGridShop`;
 - `ritual-shop.js` (`RitualShop`) — Ritual («Favours»), наслідує `CommonGridShop`;
+- `war-spoils.js` (`WarSpoils`) — War Spoils, наслідує `CommonGridShop`;
 - `reward-list.js` (`RewardList`) — список нагород текстом (Runeshape Combinations).
 
 Кожен магазин має свій файл: правка під нього робиться там і не зачіпає інші. Новий магазин із сіткою — це клас на кілька рядків від `CommonGridShop`, доданий у `LAYOUTS` перед `ItemGrid`. Перевірка на знімку: `FILE=<знімок>.webp npm run selftest:labels`.

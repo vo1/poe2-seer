@@ -19,11 +19,11 @@ Open one of the screens below in the game and press **Alt+`** (the ~ key; **Opti
 | Screen | What you get |
 |---|---|
 | Stash and inventory | price of every recognised item |
-| Seer's shop, Ritual (Favours) | the same, plus a list of the best goods |
+| Seer's shop, Ritual (Favours), War Spoils | the same, plus a list of the best goods |
 | Runeshape Combinations | price of each reward, the best one highlighted |
 
 - Recognises about 640 stackable items (currency, runes, essences, omens…) and about 500 uniques by their pictures.
-- Works with keyboard and gamepad UI. The two shops have been set up for the gamepad UI.
+- Works with keyboard and gamepad UI. The shops have been set up for the gamepad UI.
 - Greater and Perfect currency is told apart by the roman numeral (II, III) on the icon.
 - **≈** means several items share one icon and can't be told apart, so the price may be for another one. **?** means there is no price or the name could not be read.
 - Prices of uniques are typical ones: rolls, corruption and sockets are not counted.

@@ -1,7 +1,7 @@
 {
   "name": "seer-poe2-overlay",
   "productName": "Seer",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Seer: price-check overlay for Path of Exile 2 using the official trade site",
   "main": "src/main.js",
   "license": "MIT",
