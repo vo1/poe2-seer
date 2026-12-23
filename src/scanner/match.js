@@ -13,6 +13,7 @@
   const BS = N / B;
 
   const inZone = (x, y) => x < N * 0.5 && y < N * 0.38;
+  const inTierZone = (x, y) => x >= N * 0.6 && y >= N * 0.65; // roman numeral, see tier.js
 
   function centered(values, n) {
     const mean = [0, 0, 0];
@@ -24,8 +25,9 @@
 
   // rgba: N*N*4 (icon stretched to fill the N×N square; for multi-cell items the window
   // is stretched the same way). numberZone: skip the stack-size corner (stackables only).
-  function refFeature(rgba, numberZone = true) {
-    const inNumberZone = numberZone ? inZone : () => false;
+  // tierZone: also skip the corner with the roman numeral (Greater / Perfect currency).
+  function refFeature(rgba, numberZone = true, tierZone = false) {
+    const inNumberZone = (x, y) => (numberZone && inZone(x, y)) || (tierZone && inTierZone(x, y));
     const idx = [];
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const i = y * N + x;

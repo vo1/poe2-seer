@@ -62,7 +62,7 @@
       'Price of the whole reward': 'Ціна за всю нагороду',
       'Price for 1': 'Ціна за 1 шт',
       'poe.ninja, uniques — poe2scout (rolls not counted)': 'poe.ninja, уніки — poe2scout (без урахування роллів)',
-      '≈ tier not visible on the icon': '≈ рівень не видно з іконки',
+      '≈ several items share this icon': '≈ однакова іконка в кількох предметів',
       '{key} — hide / refresh': '{key} — сховати / оновити',
       'right button — drag (double click — reset)': 'ПКМ — перетягнути (подвійний ПКМ — на місце)',
       'No items on the screen': 'Предметів на екрані не видно',

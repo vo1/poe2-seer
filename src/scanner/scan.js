@@ -30,13 +30,16 @@
   // items: [{ image, ... }], icons: { [image url]: data URL } (may be empty once cached)
   async function buildRefs(items, icons) {
     const refs = [];
+    const byImage = new Map();
+    for (const it of items) byImage.set(it.image, [...(byImage.get(it.image) || []), it]);
+    const tiered = it => !!(root.IconTier && root.IconTier.tiersOf(byImage.get(it.image)));
     for (const it of items) {
       if (!featureCache.has(it.image)) {
         const src = icons[it.image];
         if (!src) continue;
         try {
           const img = await loadImage(src);
-          featureCache.set(it.image, refFeature(sample(img, 0, 0, img.naturalWidth, img.naturalHeight), !it.unique));
+          featureCache.set(it.image, refFeature(sample(img, 0, 0, img.naturalWidth, img.naturalHeight), !it.unique, tiered(it)));
         } catch { featureCache.set(it.image, null); }
       }
       const feature = featureCache.get(it.image);

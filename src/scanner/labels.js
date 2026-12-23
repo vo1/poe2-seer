@@ -4,6 +4,7 @@
 // their icons (and uniques of any size) and draws the unit price on top of each one.
 
 const { buildRefs, detectItems, loadImage } = window.StashScan;
+const { ZONE, readTier, tiersOf } = window.IconTier;
 const { t, setLanguage } = window.I18n;
 const $ = id => document.getElementById(id);
 
@@ -21,15 +22,26 @@ function fmtValue(divine, rates) {
   return '<0.1 ex';
 }
 
-// Several items can share one icon (e.g. Orb of Transmutation / Greater / Perfect:
-// the tier is only shown as a roman numeral). For those, show the base item's price
-// and mark the label as approximate.
-function representative(ref, refs) {
+// Several items can share one icon. Greater / Perfect currency has a roman numeral on it, so the
+// tier is read from the picture. For the rest show the base item's price and mark it as approximate.
+function representative(ref, refs, tier) {
   const same = refs.filter(r => r.group === ref.group).map(r => r.item);
   if (same.length === 1) return { item: same[0], tiers: false };
+  const tiers = tiersOf(same), n = tiers && tier();
+  if (n && tiers[n]) return { item: tiers[n], tiers: false };
   const base = same.find(i => !/^(Greater|Perfect|Lesser) /.test(i.name))
     || same.slice().sort((a, b) => (a.divine ?? Infinity) - (b.divine ?? Infinity))[0];
   return { item: base, tiers: true };
+}
+
+const tierCanvas = document.createElement('canvas');
+function tierAt(img, d) {
+  const x = Math.round(d.x + d.width * ZONE.x), y = Math.round(d.y + d.height * ZONE.y);
+  const w = Math.round(d.width * ZONE.width), h = Math.round(d.height * ZONE.height);
+  tierCanvas.width = w; tierCanvas.height = h;
+  const g = tierCanvas.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, x, y, w, h, 0, 0, w, h); // original pixels, no scaling
+  return readTier(g.getImageData(0, 0, w, h).data, w, h, d.width);
 }
 
 function tierOf(divine, rates) {
@@ -77,7 +89,7 @@ function render(found, rates, hotkey, anchor) {
   s.innerHTML = `
     <div class="head">${goods.length ? t('Goods in the shop: {n}', { n: listed.length }) : t('Items found: {n}', { n: listed.length })}</div>
     ${top.map(f => `<div class="row"><span>${esc((f.approx ? '≈ ' : '') + (f.count > 1 ? `${f.count}× ` : '') + f.item.name)}</span><b>${esc(fmtValue(total(f), rates))}</b></div>`).join('')}
-    <div class="foot">${rows ? t('Price of the whole reward') : t('Price for 1')} · ${t('poe.ninja, uniques — poe2scout (rolls not counted)')} · ${t('≈ tier not visible on the icon')}<br>${t('{key} — hide / refresh', { key: esc(hotkey) })} · ${t('right button — drag (double click — reset)')}</div>`;
+    <div class="foot">${rows ? t('Price of the whole reward') : t('Price for 1')} · ${t('poe.ninja, uniques — poe2scout (rolls not counted)')}${found.some(f => f.approx) ? ` · ${t('≈ several items share this icon')}` : ''}<br>${t('{key} — hide / refresh', { key: esc(hotkey) })} · ${t('right button — drag (double click — reset)')}</div>`;
   place(s, anchor);
 }
 
@@ -117,12 +129,12 @@ window.stash.onScan(async ({ regions, rows = [], anchor, items, icons, rates, ho
     const img = await loadImage(r.crop);
     const dets = detectItems(img, { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight }, r.cellPx, refs, { slots: r.slots, exact: r.exact });
     for (const d of dets) {
-      const rep = representative(d.ref, refs);
+      const rep = representative(d.ref, refs, () => tierAt(img, d));
       found.push({
         x: r.rect.x + d.x / r.k, y: r.rect.y + d.y / r.k, width: d.width / r.k, height: d.height / r.k,
         item: rep.item, approx: rep.tiers || d.ambiguous, goods: r.exact,
       });
-      debug.push(`${r.name} (${Math.round(d.x)},${Math.round(d.y)}) ${d.ref.item.name} ${d.score.toFixed(2)}`);
+      debug.push(`${r.name} (${Math.round(d.x)},${Math.round(d.y)}) ${rep.tiers ? '≈' : ''}${rep.item.name} ${d.score.toFixed(2)}`);
     }
   }
   if (!regions.length && !rows.length) {

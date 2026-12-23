@@ -1,13 +1,13 @@
 {
   "name": "seer-poe2-overlay",
   "productName": "Seer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Seer: price-check overlay for Path of Exile 2 using the official trade site",
   "main": "src/main.js",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/parser.test.js test/history.test.js test/textlist.test.js test/layouts.test.js test/economy.test.js test/migrate.test.js test/i18n.test.js test/linux.test.js",
+    "test": "node --test test/parser.test.js test/history.test.js test/textlist.test.js test/layouts.test.js test/economy.test.js test/migrate.test.js test/i18n.test.js test/linux.test.js test/tier.test.js",
     "icon": "node build/make-icon.js",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",

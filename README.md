@@ -24,7 +24,8 @@ Open one of the screens below in the game and press **Alt+`** (the ~ key; **Opti
 
 - Recognises about 640 stackable items (currency, runes, essences, omens…) and about 500 uniques by their pictures.
 - Works with keyboard and gamepad UI. The two shops have been set up for the gamepad UI.
-- **≈** means several tiers share one icon, so the base tier's price is shown. **?** means there is no price or the name could not be read.
+- Greater and Perfect currency is told apart by the roman numeral (II, III) on the icon.
+- **≈** means several items share one icon and can't be told apart, so the price may be for another one. **?** means there is no price or the name could not be read.
 - Prices of uniques are typical ones: rolls, corruption and sockets are not counted.
 - Rare and magic gear can't be priced by picture; use Ctrl+C.
 - Quad tabs are recognised poorly for now.
