@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+  <title>Seer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="panel">
+    <header class="drag">
+      <div class="title">
+        <div id="name" class="name"></div>
+        <div id="base" class="base"></div>
+      </div>
+      <button id="close" class="icon no-drag" title="Hide" data-i18n-title>×</button>
+    </header>
+
+    <div class="bar no-drag">
+      <select id="league" title="League" data-i18n-title></select>
+      <label class="check"><input type="checkbox" id="online"> <span data-i18n>online only</span></label>
+    </div>
+
+    <nav class="tabs no-drag">
+      <button id="tabItem" class="tab active" data-i18n>Item</button>
+      <button id="tabList" class="tab"><span data-i18n>List</span> <span id="listCount"></span></button>
+    </nav>
+
+    <div id="viewItem" class="view">
+    <section id="filters" class="filters no-drag" hidden>
+      <div id="mods"></div>
+      <div class="options">
+        <label class="check"><input type="checkbox" id="useBase"> <span data-i18n>base</span></label>
+        <label class="check" id="ilvlWrap"><input type="checkbox" id="useIlvl"> ilvl <span id="ilvl"></span></label>
+        <label class="check" id="corrWrap"><input type="checkbox" id="useCorr"> <span id="corrLabel">corrupted</span></label>
+        <button id="searchBtn" class="primary" data-i18n>Search</button>
+      </div>
+      <div id="unmatched" class="unmatched"></div>
+    </section>
+
+    <section class="results no-drag">
+      <div id="status" class="status"></div>
+      <div id="summary" class="summary"></div>
+      <ol id="list" class="list"></ol>
+    </section>
+    </div>
+
+    <div id="viewList" class="view" hidden>
+      <div class="listHead">
+        <span id="listTotal" class="muted"></span>
+        <button id="clearList" data-i18n>Clear</button>
+      </div>
+      <div id="listEmpty" class="status" data-i18n>Hover items (for example, in a shop) and press <kbd>Ctrl+C</kbd> on each. They will be listed here, sorted by price.</div>
+      <ol id="checked" class="checked"></ol>
+    </div>
+
+    <footer class="no-drag">
+      <a href="#" id="tradeLink" hidden data-i18n>Open on the trade site ↗</a>
+      <span id="hint" class="hint"></span>
+    </footer>
+  </div>
+  <script src="../i18n/uk.js"></script>
+  <script src="../i18n/index.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

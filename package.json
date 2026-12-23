@@ -1,0 +1,101 @@
+{
+  "name": "seer-poe2-overlay",
+  "productName": "Seer",
+  "version": "0.1.0",
+  "description": "Seer: price-check overlay for Path of Exile 2 using the official trade site",
+  "main": "src/main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/parser.test.js test/history.test.js test/textlist.test.js test/layouts.test.js test/economy.test.js test/migrate.test.js test/i18n.test.js",
+    "icon": "node build/make-icon.js",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "selftest:synthetic": "electron test/selftest/main.js",
+    "selftest:labels": "electron test/selftest/labels-test.js",
+    "selftest:ocr": "electron test/selftest/ocr-test.js",
+    "selftest:uniques": "node -e \"process.env.SELFTEST_MODE='uniques';require('child_process').spawnSync(require('electron'),['test/selftest/main.js',...process.argv.slice(1)],{stdio:'inherit',env:process.env})\""
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.example.poe2priceoverlay",
+    "productName": "Seer",
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!node_modules/@tesseract.js-data/eng/4.0.0/**",
+      "!node_modules/tesseract.js/dist/**",
+      "!node_modules/tesseract.js-core/*.wasm.js"
+    ],
+    "asarUnpack": [
+      "node_modules/tesseract.js-core/**",
+      "node_modules/@tesseract.js-data/**"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-Portable-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.games",
+      "identity": null,
+      "extendInfo": {
+        "LSUIElement": true
+      }
+    }
+  },
+  "allowScripts": {
+    "electron@39.8.10": true
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vo1/poe2-seer.git"
+  },
+  "homepage": "https://github.com/vo1/poe2-seer",
+  "author": "vo1"
+}

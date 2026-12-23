@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+  <title>Stash calibration</title>
+  <link rel="stylesheet" href="stash.css">
+</head>
+<body class="calibrate">
+  <div id="box" class="box">
+    <canvas id="grid"></canvas>
+    <div class="handle nw" data-h="nw"></div><div class="handle ne" data-h="ne"></div>
+    <div class="handle sw" data-h="sw"></div><div class="handle se" data-h="se"></div>
+  </div>
+  <div id="panel" class="panel">
+    <div class="title" data-i18n>Stash area</div>
+    <p data-i18n>Usually there is nothing to set up: the area is found automatically. If prices land on the wrong items (for example, on an ultrawide monitor), open the stash in the game and drag the frame over the items. Drag the frame to move it and its corners to resize. Arrow keys move it by 1 px (by 10 with Shift).</p>
+    <div class="buttons">
+      <button id="save" class="primary" data-i18n>Save (Enter)</button>
+      <button id="reset" data-i18n>Default</button>
+      <button id="cancel" data-i18n>Cancel (Esc)</button>
+    </div>
+  </div>
+  <script src="../i18n/uk.js"></script>
+  <script src="../i18n/index.js"></script>
+  <script src="calibrate.js"></script>
+</body>
+</html>
