@@ -4,7 +4,7 @@
 
 **English** · [Українська](README.uk.md)
 
-A price overlay for Path of Exile 2 (Windows; macOS builds are configured but untested). It draws prices right on top of the items on your screen and checks single items on the official trade site.
+A price overlay for Path of Exile 2 (Windows and Linux; macOS builds are configured but untested). It draws prices right on top of the items on your screen and checks single items on the official trade site.
 
 Seer is passive: it reads the clipboard and takes a screenshot when you press the hotkey. It does not read game memory and does not press keys or click for you.
 
@@ -47,10 +47,21 @@ npm install
 npm start
 npm test
 npm run dist:win    # installer and portable .exe in dist/
+npm run dist:linux  # AppImage and .deb, build on Linux
 npm run dist:mac    # .dmg and .zip, must be built on a Mac
 ```
 
 The builds are not signed, so Windows and macOS warn on the first start.
+
+## Linux
+
+Tested in a container with an X11 session and with Wayland + XWayland (Weston), on game screenshots rather than the running game.
+
+- From source: `npm run start:linux`.
+- In a Wayland session Seer runs through XWayland and photographs only the game window. That needs the game to be an XWayland window (the default for Proton) in fullscreen.
+- If the desktop already uses Alt+\` (GNOME does), set another key in `~/.config/Seer/settings.json`, for example `"scanKey": "Alt+F1"`, and restart. Or scan from the tray menu.
+- GNOME shows tray icons only with the AppIndicator extension.
+- Steam Deck's Game Mode (gamescope) is not supported: use Desktop Mode.
 
 ## How it is organised
 

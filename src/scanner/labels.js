@@ -152,6 +152,7 @@ window.stash.onScan(async ({ regions, rows = [], anchor, items, icons, rates, ho
     }
     grab(over(e));
   });
+  window.stash.onCursor(p => { if (!drag) grab(over(p)); }); // Linux only
   document.addEventListener('mousedown', e => {
     if (e.button !== 2 || !over(e)) return;
     e.preventDefault();

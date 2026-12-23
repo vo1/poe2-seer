@@ -2,7 +2,7 @@
 
 [English](README.md) · **Українська**
 
-Оверлей для прайс-чеку предметів у Path of Exile 2 (Windows і macOS). Ціни береться з офіційного трейд-сайту pathofexile.com/trade2.
+Оверлей для прайс-чеку предметів у Path of Exile 2 (Windows, Linux і macOS). Ціни береться з офіційного трейд-сайту pathofexile.com/trade2.
 
 ## Як працює
 
@@ -54,10 +54,21 @@ npm start
 
 ```
 npm run dist:win    # dist/ : інсталятор .exe і portable .exe
+npm run dist:linux  # dist/ : AppImage і .deb, збирати на Linux
 npm run dist:mac    # dist/ : .dmg і .zip (universal: Intel + Apple Silicon)
 ```
 
 Mac-версію треба збирати на самому Маці. Збірка не підписана, тож під час першого запуску macOS її заблокує: тоді відкрий **System Settings → Privacy & Security → Open Anyway** (або правий клік на застосунку → Open).
+
+## Linux
+
+Перевірено в контейнері на скріншотах гри: сесія X11 і Wayland + XWayland (Weston). У самій грі на Linux ще не перевірено.
+
+- Із коду: `npm run start:linux`.
+- У сесії Wayland Seer працює через XWayland і знімає лише вікно гри. Гра теж має бути вікном XWayland (для Proton це типово) на весь екран.
+- Якщо Alt+&#96; уже зайняте системою (так у GNOME), вкажи іншу клавішу в `~/.config/Seer/settings.json`, наприклад `"scanKey": "Alt+F1"`, і перезапусти програму. Або скануй через меню в треї.
+- GNOME показує іконки трею лише з розширенням AppIndicator.
+- Game Mode на Steam Deck (gamescope) не підтримується, потрібен Desktop Mode.
 
 ## Обмеження
 

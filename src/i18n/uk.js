@@ -79,6 +79,7 @@
       'Could not load the trade site data: {error}': 'Не вдалося завантажити дані трейд-сайту: {error}',
       'Trade site request limit. Wait {n} s.': 'Ліміт запитів трейд-сайту. Зачекай {n} с.',
       'poe.ninja: empty response': 'poe.ninja: порожня відповідь',
+      'Path of Exile 2 window not found': 'Не знайшов вікно Path of Exile 2',
       'No access to the screen image': 'Немає доступу до знімка екрана',
       'No access to the screen image (allow Screen Recording in System Settings → Privacy & Security)': 'Немає доступу до знімка екрана (дай дозвіл Screen Recording у System Settings → Privacy & Security)',
     },

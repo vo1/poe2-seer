@@ -8,6 +8,10 @@ const history = require('./history');
 const { migrateData } = require('./migrate');
 const { t, setLanguage, LANGUAGES, language } = require('./i18n');
 const { createStash } = require('./stash');
+const { restartOnX11 } = require('./linux');
+const { startCursor, cursorPoint } = require('./cursor');
+
+const restarting = restartOnX11(app);
 
 const isMac = process.platform === 'darwin';
 // Icon matching reads canvas pixels thousands of times; GPU-backed canvases make that ~10x slower.
@@ -15,6 +19,8 @@ app.commandLine.appendSwitch('disable-accelerated-2d-canvas');
 const TOGGLE_KEY = 'CommandOrControl+Shift+Space';
 // Alt+` (the ~ key, OEM tilde); on macOS Alt is the Option key
 const STASH_KEY = 'Alt+`';
+// another key can be set by hand in settings.json ("scanKey"), e.g. if the desktop has taken this one
+const scanKey = () => settings.scanKey || STASH_KEY;
 const keyLabel = k => k.replace('CommandOrControl', isMac ? 'Cmd' : 'Ctrl').replace(/^Alt/, isMac ? 'Option' : 'Alt');
 const WIDTH = 420, HEIGHT = 560;
 const log = (...a) => console.log('[overlay]', ...a);
@@ -83,7 +89,7 @@ function createWindow() {
 }
 
 function showNearCursor() {
-  const p = screen.getCursorScreenPoint();
+  const p = cursorPoint();
   const area = screen.getDisplayNearestPoint(p).workArea;
   const [w, h] = winSize;
   let x = p.x + 24, y = p.y - Math.round(h / 3);
@@ -219,7 +225,7 @@ function buildTrayMenu() {
   tray.setToolTip(t('Seer – PoE2 prices'));
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: t('Show / hide'), click: toggleWindow },
-    { label: t('Scan the screen ({key})', { key: keyLabel(STASH_KEY) }), click: () => stash.scan() },
+    { label: t('Scan the screen ({key})', { key: keyLabel(scanKey()) }), click: () => stash.scan() },
     { label: t('Set the stash area…'), click: () => stash.calibrate() },
     { label: t('Game interface'), submenu: [
       { label: t('Keyboard and mouse'), type: 'radio', checked: settings.uiMode !== 'gamepad', click: () => { settings.uiMode = 'keyboard'; saveSettings(); stash.hide(); } },
@@ -241,7 +247,7 @@ ipcMain.handle('init', async () => {
     settings.league = (leagues.find(l => !/standard|hardcore|^hc /i.test(l.id)) || leagues[0]).id;
     saveSettings();
   }
-  return { leagues, settings, hotkey: keyLabel(TOGGLE_KEY), stashHotkey: keyLabel(STASH_KEY) };
+  return { leagues, settings, hotkey: keyLabel(TOGGLE_KEY), stashHotkey: keyLabel(scanKey()) };
 });
 ipcMain.on('settings', (_e, patch) => { Object.assign(settings, patch); saveSettings(); });
 ipcMain.on('search', (_e, opts) => runSearch(opts));
@@ -254,6 +260,8 @@ ipcMain.on('checked:remove', (_e, key) => { checked = checked.filter(c => c.key 
 if (!app.requestSingleInstanceLock()) app.quit();
 
 app.whenReady().then(async () => {
+  if (restarting) return;
+  startCursor(log);
   if (isMac) app.dock.hide();
   try { if (migrateData(app.getPath('userData'))) log('settings and caches copied from the old app folder'); } catch (e) { log('migration failed:', e.message); }
   loadSettings();
@@ -265,9 +273,11 @@ app.whenReady().then(async () => {
     app, settings, saveSettings, log,
     getLeague: () => settings.league || 'Standard',
     hideMainOverlay: () => win.hide(),
-    hotkeyLabel: keyLabel(STASH_KEY),
+    hotkeyLabel: keyLabel(scanKey()),
   });
-  if (!globalShortcut.register(STASH_KEY, () => stash.scan())) log('could not register', STASH_KEY);
+  try {
+    if (!globalShortcut.register(scanKey(), () => stash.scan())) log('could not register', scanKey());
+  } catch (e) { log('bad scanKey in settings.json:', scanKey(), e.message); }
   lastClip = clipboard.readText();
   try { await loadData(); } catch (e) { console.error('Failed to load trade data', e); }
   setInterval(pollClipboard, 250);

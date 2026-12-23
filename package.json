@@ -7,14 +7,16 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/parser.test.js test/history.test.js test/textlist.test.js test/layouts.test.js test/economy.test.js test/migrate.test.js test/i18n.test.js",
+    "test": "node --test test/parser.test.js test/history.test.js test/textlist.test.js test/layouts.test.js test/economy.test.js test/migrate.test.js test/i18n.test.js test/linux.test.js",
     "icon": "node build/make-icon.js",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "selftest:synthetic": "electron test/selftest/main.js",
     "selftest:labels": "electron test/selftest/labels-test.js",
     "selftest:ocr": "electron test/selftest/ocr-test.js",
-    "selftest:uniques": "node -e \"process.env.SELFTEST_MODE='uniques';require('child_process').spawnSync(require('electron'),['test/selftest/main.js',...process.argv.slice(1)],{stdio:'inherit',env:process.env})\""
+    "selftest:uniques": "node -e \"process.env.SELFTEST_MODE='uniques';require('child_process').spawnSync(require('electron'),['test/selftest/main.js',...process.argv.slice(1)],{stdio:'inherit',env:process.env})\"",
+    "start:linux": "electron . --ozone-platform=x11",
+    "dist:linux": "electron-builder --linux"
   },
   "devDependencies": {
     "electron": "^39.0.0",
@@ -83,6 +85,26 @@
       "extendInfo": {
         "LSUIElement": true
       }
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Game",
+      "maintainer": "vo1 <2106368+vo1@users.noreply.github.com>",
+      "artifactName": "${productName}-${version}.${ext}"
     }
   },
   "allowScripts": {

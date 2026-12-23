@@ -8,6 +8,8 @@ const { BrowserWindow, desktopCapturer, screen, ipcMain } = require('electron');
 const path = require('path');
 const { t, language } = require('./i18n');
 const economy = require('./economy');
+const { cursorPoint } = require('./cursor');
+const { isWayland, isGameWindow, isBlack } = require('./linux');
 const { createScreen, findLayouts, readLayouts } = require('./scanner/layouts');
 
 // The stash area is found on the screenshot itself (scanner/panel.js), which works for any
@@ -37,7 +39,7 @@ function createStash({ app, settings, saveSettings, getLeague, hideMainOverlay, 
 
   const mode = () => (settings.uiMode === 'gamepad' ? 'gamepad' : 'keyboard');
   const displayKey = d => `${d.size.width}x${d.size.height}@${d.scaleFactor}:${mode()}`;
-  const currentDisplay = () => screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const currentDisplay = () => screen.getDisplayNearestPoint(cursorPoint());
   settings.stashAreas = settings.stashAreas || {};
   settings.summaryPos = settings.summaryPos || {};
 
@@ -106,11 +108,14 @@ function createStash({ app, settings, saveSettings, getLeague, hideMainOverlay, 
   // Screenshot of the display, prepared for the layout search (scanner/layouts).
   async function capture(display) {
     const sf = display.scaleFactor;
+    const gameOnly = process.platform === 'linux' && isWayland(); // see linux.js
     const sources = await desktopCapturer.getSources({
-      types: ['screen'],
+      types: [gameOnly ? 'window' : 'screen'],
       thumbnailSize: { width: Math.round(display.size.width * sf), height: Math.round(display.size.height * sf) },
     });
-    const src = sources.find(s => s.display_id === String(display.id)) || sources[0];
+    const src = gameOnly ? sources.find(s => isGameWindow(s.name))
+      : sources.find(s => s.display_id === String(display.id)) || sources[0];
+    if (gameOnly && (!src || src.thumbnail.isEmpty() || isBlack(src.thumbnail.toBitmap()))) throw new Error('Path of Exile 2 window not found');
     if (!src || src.thumbnail.isEmpty()) throw new Error(process.platform === 'darwin'
       ? 'No access to the screen image (allow Screen Recording in System Settings → Privacy & Security)' : 'No access to the screen image');
     return createScreen(src.thumbnail, display.size.width, log);
@@ -166,6 +171,15 @@ function createStash({ app, settings, saveSettings, getLeague, hideMainOverlay, 
     } finally {
       busy = false;
     }
+  }
+
+  // Linux does not pass mouse moves to a click-through window, so tell the page where the cursor is.
+  if (process.platform === 'linux') {
+    setInterval(() => {
+      if (!labelsWin || labelsWin.isDestroyed() || !labelsWin.isVisible()) return;
+      const p = cursorPoint(), b = labelsWin.getBounds();
+      labelsWin.webContents.send('stash:cursor', { clientX: p.x - b.x, clientY: p.y - b.y });
+    }, 60);
   }
 
   // Summary panel: the page asks for the mouse while the cursor is over it (right-drag moves it)
