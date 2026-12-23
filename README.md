@@ -8,6 +8,10 @@ A price overlay for Path of Exile 2 (Windows and Linux; macOS builds are configu
 
 Seer is passive: it reads the clipboard and takes a screenshot when you press the hotkey. It does not read game memory and does not press keys or click for you.
 
+## Install on Windows
+
+Download the installer or the portable version from [Releases](https://github.com/vo1/poe2-seer/releases/latest). The files are not signed, so SmartScreen may warn on the first start: **More info → Run anyway**.
+
 ## Scan the screen: Alt+`
 
 Open one of the screens below in the game and press **Alt+`** (the ~ key; **Option+`** on a Mac). Press it again to hide the prices.

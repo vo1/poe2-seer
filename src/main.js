@@ -11,7 +11,9 @@ const { createStash } = require('./stash');
 const { restartOnX11 } = require('./linux');
 const { startCursor, cursorPoint } = require('./cursor');
 
-const restarting = restartOnX11(app);
+// a second start only shows the window of the copy that already runs
+const restarting = restartOnX11(app) || !app.requestSingleInstanceLock();
+if (restarting) app.quit();
 
 const isMac = process.platform === 'darwin';
 // Icon matching reads canvas pixels thousands of times; GPU-backed canvases make that ~10x slower.
@@ -283,5 +285,6 @@ app.whenReady().then(async () => {
   setInterval(pollClipboard, 250);
 });
 
-app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('second-instance', () => { if (win) showNearCursor(); });
+app.on('will-quit', () => { if (app.isReady()) globalShortcut.unregisterAll(); });
 app.on('window-all-closed', e => e.preventDefault());

@@ -23,7 +23,7 @@
     "electron-builder": "^26.0.0"
   },
   "build": {
-    "appId": "com.example.poe2priceoverlay",
+    "appId": "io.github.vo1.seer",
     "productName": "Seer",
     "files": [
       "src/**/*",

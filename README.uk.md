@@ -4,6 +4,10 @@
 
 Оверлей для прайс-чеку предметів у Path of Exile 2 (Windows, Linux і macOS). Ціни береться з офіційного трейд-сайту pathofexile.com/trade2.
 
+## Встановлення на Windows
+
+Завантаж інсталятор або portable-версію з [Releases](https://github.com/vo1/poe2-seer/releases/latest). Файли без підпису, тож SmartScreen може попередити під час першого запуску: **More info → Run anyway**.
+
 ## Як працює
 
 1. Наводиш курсор на предмет у грі й натискаєш **Ctrl+C** (на Маці **Cmd+C**). Можна й **Ctrl+Alt+C**, розширена копія теж розпізнається.
