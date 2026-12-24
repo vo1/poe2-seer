@@ -32,7 +32,7 @@ class ItemGrid {
     const { img, k } = screen;
     return {
       regions: found.regions.map(r => ({
-        name: r.name, rect: r.rect, k, cellPx: r.cellPx || found.cellPx, slots: r.slots || [], exact: !!r.exact,
+        name: r.name, rect: r.rect, k, cellPx: r.cellPx || found.cellPx, slots: r.slots || [], exact: !!r.exact, grayed: !!r.grayed,
         crop: img.crop({ x: Math.round(r.rect.x * k), y: Math.round(r.rect.y * k), width: Math.round(r.rect.width * k), height: Math.round(r.rect.height * k) }).toDataURL(),
       })),
     };

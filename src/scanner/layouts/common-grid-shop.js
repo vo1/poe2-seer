@@ -12,6 +12,9 @@ class CommonGridShop extends ItemGrid {
   // fractions of the screen HEIGHT.
   get grid() { throw new Error(`${this.constructor.name}: grid is not set`); }
 
+  // Does this shop draw goods you can't afford in grey?
+  get graysOut() { return false; }
+
   find(screen) {
     const { x, y, cols, rows, cell } = this.grid, H = screen.height;
     const g = { x: x * H, y: y * H, cell: cell * H, cols, rows };
@@ -24,7 +27,7 @@ class CommonGridShop extends ItemGrid {
     const area = { x: left, y: top, width: Math.min(screen.width - left, Math.round(cols * g.cell + 2 * pad)), height: Math.min(screen.height - top, Math.round(rows * g.cell + 2 * pad)) };
     const slots = blocks(occupiedCells(px, screen.width, screen.height, g))
       .map(b => ({ x: g.x - left + b.c * g.cell, y: g.y - top + b.r * g.cell, width: b.kw * g.cell, height: b.kh * g.cell, kw: b.kw, kh: b.kh }));
-    const goods = { name: this.id, rect: screen.toDip(area), cellPx: g.cell, slots, exact: true };
+    const goods = { name: this.id, rect: screen.toDip(area), cellPx: g.cell, slots, exact: true, grayed: this.graysOut };
 
     // everything else on the screen (inventory); its cells are 5% of the height
     const rest = this.search(screen, 0.05);

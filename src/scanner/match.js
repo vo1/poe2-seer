@@ -62,7 +62,7 @@
       std: n ? norm / Math.sqrt(n * 3) : 0,
       tiny: { idx: Int32Array.from(bidx), v: tv, norm: tnorm },
       // thin multi-cell art (staves, wands) covers less of the stretched square
-      usable: n >= N * N * (numberZone ? 0.12 : 0.06) && norm > 0 && bidx.length >= (numberZone ? 10 : 6),
+      usable: n >= N * N * (numberZone ? 0.12 : 0.035) && norm > 0 && bidx.length >= (numberZone ? 10 : 4),
     };
   }
 
@@ -121,6 +121,25 @@
     return { s: r.s, contrast: ref.std ? r.std / ref.std : 0, bgLum: ref.out.length ? bg / ref.out.length : 0 };
   }
 
+  // Same pixels without colour. Shops draw goods you can't afford yet in dark grey.
+  function toGray(rgba) {
+    const out = new Uint8ClampedArray(rgba);
+    for (let p = 0; p < out.length; p += 4) out[p] = out[p + 1] = out[p + 2] = 0.3 * rgba[p] + 0.59 * rgba[p + 1] + 0.11 * rgba[p + 2];
+    return out;
+  }
+
+  // Is the art in this window colourless? Slot background is navy and dark, so only brighter pixels count.
+  function isGrayed(cell) {
+    let n = 0, chroma = 0, lum = 0;
+    for (let p = 0; p < N * N * 4; p += 4) {
+      const l = 0.3 * cell[p] + 0.59 * cell[p + 1] + 0.11 * cell[p + 2];
+      if (l < 22) continue;
+      n++; lum += l;
+      chroma += Math.max(cell[p], cell[p + 1], cell[p + 2]) - Math.min(cell[p], cell[p + 1], cell[p + 2]);
+    }
+    return n >= N * N * 0.05 && chroma < 0.4 * lum;
+  }
+
   // Flat, dark window (empty stash background): skip early.
   function isFlat(cell) {
     let s = 0, s2 = 0, n = 0;
@@ -135,7 +154,7 @@
     return Math.sqrt(Math.max(0, s2 / n - mean * mean)) < 10 && mean < 70;
   }
 
-  const api = { N, B, refFeature, tinyBlocks, tinyScore, score, isFlat };
+  const api = { N, B, refFeature, tinyBlocks, tinyScore, score, toGray, isGrayed, isFlat };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IconMatch = api;
 })(typeof window !== 'undefined' ? window : globalThis);

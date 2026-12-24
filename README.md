@@ -42,6 +42,8 @@ Hover an item in the game and press **Ctrl+C**. Seer opens next to the cursor wi
 - The game in **Windowed Fullscreen**, English client.
 - macOS: allow **Screen Recording** in System Settings → Privacy & Security.
 - The interface is in English; Ukrainian can be chosen in the tray menu → **Language**.
+- Any shortcut can be switched off in the tray menu → **Shortcuts**. For example, turn off Ctrl+C to keep only the prices on the screen.
+- Seer asks GitHub for a newer version at start and twice a day, and tells you when there is one. It does not download or install anything by itself.
 
 ## Run and build
 

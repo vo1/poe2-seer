@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, clipboard, globalShortcut, ipcMain, screen, shell, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, clipboard, globalShortcut, ipcMain, screen, shell, Tray, Menu, Notification, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const parser = require('./parser');
@@ -10,6 +10,7 @@ const { t, setLanguage, LANGUAGES, language } = require('./i18n');
 const { createStash } = require('./stash');
 const { restartOnX11 } = require('./linux');
 const { startCursor, cursorPoint } = require('./cursor');
+const { checkUpdate } = require('./update');
 
 // a second start only shows the window of the copy that already runs
 const restarting = restartOnX11(app) || !app.requestSingleInstanceLock();
@@ -196,7 +197,35 @@ async function onClipboardItem(text) {
   runSearch(opts);
 }
 
+// Each shortcut can be switched off in the tray; one that is off is given back to other programs.
+// (Ctrl+C is never taken: Seer only looks at the clipboard, and not even that when it is off.)
+const shortcutOn = id => !(settings.shortcutsOff || []).includes(id);
+
+function applyShortcuts() {
+  globalShortcut.unregisterAll();
+  const on = (id, key, run) => {
+    if (!shortcutOn(id)) return;
+    try { if (!globalShortcut.register(key, run)) log('could not register', key); } catch (e) { log('bad shortcut:', key, e.message); }
+  };
+  on('window', TOGGLE_KEY, toggleWindow);
+  on('scan', scanKey(), () => stash.scan());
+}
+
+function switchShortcut(id, enabled) {
+  settings.shortcutsOff = (settings.shortcutsOff || []).filter(x => x !== id).concat(enabled ? [] : [id]);
+  saveSettings();
+  if (id === 'copy') { // what was copied while it was off is not a request
+    if (enabled) lastClip = clipboard.readText();
+    else win.hide();
+  }
+  if (id === 'scan' && !enabled) stash.hide();
+  applyShortcuts();
+  buildTrayMenu();
+  log('shortcuts off:', settings.shortcutsOff.join(', ') || 'none');
+}
+
 function pollClipboard() {
+  if (!shortcutOn('copy')) return;
   const text = clipboard.readText();
   if (text === lastClip) return;
   lastClip = text;
@@ -214,6 +243,38 @@ function createTray() {
   buildTrayMenu();
 }
 
+let update = null; // { version, url } of a newer release
+
+function notify(text, onClick = () => {}) {
+  if (process.platform === 'win32') { // works for the portable version too, which has no Start menu shortcut
+    tray.removeAllListeners('balloon-click');
+    tray.once('balloon-click', onClick);
+    tray.displayBalloon({ title: 'Seer', content: text, iconType: 'info' });
+  } else if (Notification.isSupported()) {
+    const n = new Notification({ title: 'Seer', body: text });
+    n.on('click', onClick);
+    n.show();
+  }
+}
+
+// By itself: at start and twice a day, and tells about each new version once. By hand: always answers.
+async function lookForUpdate(byHand) {
+  try {
+    update = await checkUpdate(app.getVersion());
+    log('update check:', update ? `${update.version} is available` : 'this is the latest version');
+    buildTrayMenu();
+    if (update && (byHand || settings.notifiedVersion !== update.version)) {
+      const { version, url } = update;
+      notify(t('Version {v} is out. Click to open the download page.', { v: version }), () => shell.openExternal(url));
+      settings.notifiedVersion = version;
+      saveSettings();
+    } else if (byHand) notify(t('You have the latest version: {v}', { v: app.getVersion() }));
+  } catch (e) {
+    log('update check failed:', e.message);
+    if (byHand) notify(t('Could not check for updates: {error}', { error: e.message }));
+  }
+}
+
 function changeLanguage(code) {
   setLanguage(code);
   settings.language = language();
@@ -226,9 +287,15 @@ function changeLanguage(code) {
 function buildTrayMenu() {
   tray.setToolTip(t('Seer – PoE2 prices'));
   tray.setContextMenu(Menu.buildFromTemplate([
+    ...(update ? [{ label: t('Download version {v}…', { v: update.version }), click: () => shell.openExternal(update.url) }, { type: 'separator' }] : []),
     { label: t('Show / hide'), click: toggleWindow },
-    { label: t('Scan the screen ({key})', { key: keyLabel(scanKey()) }), click: () => stash.scan() },
+    { label: shortcutOn('scan') ? t('Scan the screen ({key})', { key: keyLabel(scanKey()) }) : t('Scan the screen'), click: () => stash.scan() },
     { label: t('Set the stash area…'), click: () => stash.calibrate() },
+    { label: t('Shortcuts'), submenu: [
+      ['copy', 'CommandOrControl+C', t('price of a copied item')],
+      ['scan', scanKey(), t('prices on the screen')],
+      ['window', TOGGLE_KEY, t('show / hide the window')],
+    ].map(([id, key, what]) => ({ label: `${keyLabel(key)} — ${what}`, type: 'checkbox', checked: shortcutOn(id), click: i => switchShortcut(id, i.checked) })) },
     { label: t('Game interface'), submenu: [
       { label: t('Keyboard and mouse'), type: 'radio', checked: settings.uiMode !== 'gamepad', click: () => { settings.uiMode = 'keyboard'; saveSettings(); stash.hide(); } },
       { label: t('Gamepad'), type: 'radio', checked: settings.uiMode === 'gamepad', click: () => { settings.uiMode = 'gamepad'; saveSettings(); stash.hide(); } },
@@ -237,6 +304,7 @@ function buildTrayMenu() {
     { label: language() === 'en' ? 'Language' : `${t('Language')} / Language`, submenu: Object.entries(LANGUAGES).map(([code, l]) => (
       { label: l.name, type: 'radio', checked: code === language(), click: () => changeLanguage(code) })) },
     { label: t('Refresh trade data'), click: () => { for (const n of ['stats', 'items', 'static']) { try { fs.unlinkSync(cacheFile(n)); } catch {} } rates = null; loadData(); } },
+    { label: t('Check for updates (now {v})', { v: app.getVersion() }), click: () => lookForUpdate(true) },
     { type: 'separator' },
     { label: t('Quit'), click: () => app.quit() },
   ]));
@@ -270,17 +338,16 @@ app.whenReady().then(async () => {
   setLanguage(settings.language);
   createWindow();
   createTray();
-  globalShortcut.register(TOGGLE_KEY, toggleWindow);
   stash = createStash({
     app, settings, saveSettings, log,
     getLeague: () => settings.league || 'Standard',
     hideMainOverlay: () => win.hide(),
     hotkeyLabel: keyLabel(scanKey()),
   });
-  try {
-    if (!globalShortcut.register(scanKey(), () => stash.scan())) log('could not register', scanKey());
-  } catch (e) { log('bad scanKey in settings.json:', scanKey(), e.message); }
+  applyShortcuts();
   lastClip = clipboard.readText();
+  lookForUpdate(false);
+  setInterval(() => lookForUpdate(false), 12 * 3600 * 1000);
   try { await loadData(); } catch (e) { console.error('Failed to load trade data', e); }
   setInterval(pollClipboard, 250);
 });

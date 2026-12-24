@@ -75,6 +75,20 @@
       'Default': 'За замовчуванням',
       'Cancel (Esc)': 'Скасувати (Esc)',
 
+      // shortcuts
+      'Scan the screen': 'Сканувати екран',
+      'Shortcuts': 'Гарячі клавіші',
+      'price of a copied item': 'ціна скопійованого предмета',
+      'prices on the screen': 'ціни на екрані',
+      'show / hide the window': 'показати / сховати вікно',
+
+      // updates
+      'Download version {v}…': 'Завантажити версію {v}…',
+      'Check for updates (now {v})': 'Перевірити оновлення (зараз {v})',
+      'Version {v} is out. Click to open the download page.': 'Вийшла версія {v}. Натисни, щоб відкрити сторінку завантаження.',
+      'You have the latest version: {v}': 'У тебе найновіша версія: {v}',
+      'Could not check for updates: {error}': 'Не вдалося перевірити оновлення: {error}',
+
       // errors
       'Could not load the trade site data: {error}': 'Не вдалося завантажити дані трейд-сайту: {error}',
       'Trade site request limit. Wait {n} s.': 'Ліміт запитів трейд-сайту. Зачекай {n} с.',

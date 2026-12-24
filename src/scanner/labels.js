@@ -127,14 +127,17 @@ window.stash.onScan(async ({ regions, rows = [], anchor, items, icons, rates, ho
   const debug = rows.map(r => `row ${r.count}x ${r.name} => ${r.item ? r.item.name : '?'}`);
   for (const r of regions) {
     const img = await loadImage(r.crop);
-    const dets = detectItems(img, { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight }, r.cellPx, refs, { slots: r.slots, exact: r.exact });
+    const dets = detectItems(img, { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight }, r.cellPx, refs, { slots: r.slots, exact: r.exact, grayed: r.grayed });
     for (const d of dets) {
-      const rep = representative(d.ref, refs, () => tierAt(img, d));
+      const rep = representative(d.ref, refs, () => {
+        const n = tierAt(img, d);
+        return d.grayed && n === 1 ? 0 : n; // on a grey picture a missing numeral proves nothing
+      });
       found.push({
         x: r.rect.x + d.x / r.k, y: r.rect.y + d.y / r.k, width: d.width / r.k, height: d.height / r.k,
         item: rep.item, approx: rep.tiers || d.ambiguous, goods: r.exact,
       });
-      debug.push(`${r.name} (${Math.round(d.x)},${Math.round(d.y)}) ${rep.tiers ? '≈' : ''}${rep.item.name} ${d.score.toFixed(2)}`);
+      debug.push(`${r.name} (${Math.round(d.x)},${Math.round(d.y)}) ${rep.tiers ? '≈' : ''}${rep.item.name}${d.grayed ? ' (grey)' : ''} ${d.score.toFixed(2)}`);
     }
   }
   if (!regions.length && !rows.length) {

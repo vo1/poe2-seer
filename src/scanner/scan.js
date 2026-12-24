@@ -3,7 +3,7 @@
 // Used by the labels overlay and by the synthetic self-test.
 
 (function (root) {
-  const { N, B, refFeature, tinyBlocks, tinyScore, score } = root.IconMatch;
+  const { N, B, refFeature, tinyBlocks, tinyScore, score, toGray, isGrayed } = root.IconMatch;
   const featureCache = new Map(); // image url -> feature | null
 
   const canvas = document.createElement('canvas');
@@ -15,6 +15,18 @@
   function sample(source, sx, sy, sw, sh) {
     ctx.clearRect(0, 0, N, N);
     ctx.drawImage(source, sx, sy, sw, sh, 0, 0, N, N);
+    return ctx.getImageData(0, 0, N, N).data;
+  }
+
+  // The game keeps the proportions of the art and centres it in the item's w×h cells, so a square
+  // picture of a 2×3 item leaves empty bands. The N×N sample stands for all of those cells.
+  function sampleIcon(img, w, h) {
+    const art = img.naturalWidth / img.naturalHeight, box = w / h;
+    let dw = N, dh = N;
+    if (art > box * 1.1) dh = N * box / art;
+    else if (art < box / 1.1) dw = N * art / box;
+    ctx.clearRect(0, 0, N, N);
+    ctx.drawImage(img, (N - dw) / 2, (N - dh) / 2, dw, dh);
     return ctx.getImageData(0, 0, N, N).data;
   }
 
@@ -39,7 +51,10 @@
         if (!src) continue;
         try {
           const img = await loadImage(src);
-          featureCache.set(it.image, refFeature(sample(img, 0, 0, img.naturalWidth, img.naturalHeight), !it.unique, tiered(it)));
+          const px = sampleIcon(img, it.w || 1, it.h || 1);
+          const f = refFeature(px, !it.unique, tiered(it));
+          f.gray = refFeature(toGray(px), !it.unique, tiered(it));
+          featureCache.set(it.image, f);
         } catch { featureCache.set(it.image, null); }
       }
       const feature = featureCache.get(it.image);
@@ -180,7 +195,9 @@
       const clash = kept.some(o => {
         const ix = Math.min(o.x + o.width, d.x + d.width) - Math.max(o.x, d.x);
         const iy = Math.min(o.y + o.height, d.y + d.height) - Math.max(o.y, d.y);
-        return ix > 0 && iy > 0 && ix * iy > 0.4 * Math.min(o.width * o.height, d.width * d.height);
+        // items on known slots are placed to within a fraction of a cell, so real neighbours barely overlap
+        const limit = o.slot && d.slot ? 0.25 : 0.4;
+        return ix > 0 && iy > 0 && ix * iy > limit * Math.min(o.width * o.height, d.width * d.height);
       });
       if (!clash) kept.push(d);
     }
@@ -354,9 +371,13 @@
   // placement of every item shape inside the blob is scored only against refs of that
   // shape; then the best non-overlapping placements win. Geometry is known, so a slightly
   // lower bar than the free search is safe.
+  // opts.grayed: goods may be drawn in dark grey (not affordable). Such art is compared by
+  // brightness only, and only where the usual comparison found nothing bright enough. Items that differ
+  // mostly by colour (essences, liquids) are then not certain, so their price is marked with ≈.
   function detectSlots(src, slots, shapes, opts) {
     const thr = opts.slotThreshold ?? 0.8, minContrast = opts.minContrast ?? 0.55, maxBgLum = opts.slotMaxBgLum ?? 60;
-    const cands = [];
+    const cands = [], grays = new Map();
+    const grayRefs = group => { if (!grays.has(group)) grays.set(group, group.map(r => ({ ...r, feature: r.feature.gray }))); return grays.get(group); };
     for (const b of slots) {
       const px = b.width / b.kw, py = b.height / b.kh;          // pitch inside this blob
       for (const [key, group] of shapes) {
@@ -367,28 +388,37 @@
           // thin art (staves, wands) covers too few coarse blocks for the quick pre-filter;
           // there are only a few dozen of them, so compare with all
           const thin = w === 1 && h >= 3;
-          const tiny = tinyBlocks(sample(src, x0, y0, cw, ch));
-          const top = thin ? group.map((_, i) => ({ i })) : topK(group, r => tinyScore(tiny, r.feature), 8);
-          // nothing alike even roughly: most placements in a full inventory end here
-          if (!thin && (!top.length || top[0].v < 0.4)) continue;
-          let best = null;
-          const tryAt = (x, y, ww) => {
-            const hh = ww * ch / cw, r = bestOf(sample(src, x, y, ww, hh), group, top, minContrast, maxBgLum);
-            if (r && (!best || r.s > best.s)) best = { ...r, x, y, ww, hh };
+          const cell0 = sample(src, x0, y0, cw, ch);
+          const find = (refs, prep, contrast, grayed) => {
+            const tiny = tinyBlocks(prep(cell0));
+            const top = thin ? refs.map((_, i) => ({ i })) : topK(refs, r => tinyScore(tiny, r.feature), grayed ? 30 : 8); // without colour many icons look alike
+            // nothing alike even roughly: most placements in a full inventory end here
+            if (!thin && (!top.length || top[0].v < 0.4)) return false;
+            let best = null;
+            const tryAt = (x, y, ww) => {
+              const hh = ww * ch / cw, r = bestOf(prep(sample(src, x, y, ww, hh)), refs, top, contrast, maxBgLum);
+              if (r && (!best || r.s > best.s)) best = { ...r, x, y, ww, hh };
+            };
+            const jx = Math.max(1, Math.round(px * 0.06)), jy = Math.max(1, Math.round(py * 0.06));
+            const around = sc => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) tryAt(x0 + cw * (1 - sc) / 2 + dx * jx, y0 + ch * (1 - sc) / 2 + dy * jy, cw * sc); };
+            around(1);
+            if (!best || best.s < 0.45) return false;
+            around(0.94); around(1.06);
+            // the score drops ~0.1 per pixel, so finish with 1 px steps
+            if (best.s >= 0.6) for (let n = 0; n < 2; n++) { const b = best; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) tryAt(b.x + dx, b.y + dy, b.ww); }
+            // thin items: a clear lead over every other item of the shape is as good as a high score
+            const clear = thin && !grayed && best.s >= (opts.exact ? 0.76 : 0.8) && best.s - (best.rival ? best.rival.s : 0) >= 0.15;
+            // brightness alone fits a wrong item more easily, so ask for more
+            if (best && (clear || best.s >= (grayed ? 0.85 : thr + smallIconPenalty(group[best.i]) * 0.6))) {
+              cands.push({ grayed, x: best.x, y: best.y, size: best.ww, width: best.ww, height: best.hh, ref: group[best.i], score: best.s + 0.03, rawScore: best.s,
+                bgLum: best.bgLum, ambiguous: !!best.rival && best.s - best.rival.s < (grayed ? 0.08 : 0.03), slot: true });
+              return true;
+            }
+            return false;
           };
-          const jx = Math.max(1, Math.round(px * 0.06)), jy = Math.max(1, Math.round(py * 0.06));
-          const around = sc => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) tryAt(x0 + cw * (1 - sc) / 2 + dx * jx, y0 + ch * (1 - sc) / 2 + dy * jy, cw * sc); };
-          around(1);
-          if (!best || best.s < 0.45) continue;
-          around(0.94); around(1.06);
-          // the score drops ~0.1 per pixel, so finish with 1 px steps
-          if (best.s >= 0.6) for (let n = 0; n < 2; n++) { const b = best; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) tryAt(b.x + dx, b.y + dy, b.ww); }
-          // thin items: a clear lead over every other item of the shape is as good as a high score
-          const clear = thin && best && best.s >= (opts.exact ? 0.76 : 0.8) && best.s - (best.rival ? best.rival.s : 0) >= 0.15;
-          if (best && (clear || best.s >= thr + smallIconPenalty(group[best.i]) * 0.6)) {
-            cands.push({ x: best.x, y: best.y, size: best.ww, width: best.ww, height: best.hh, ref: group[best.i], score: best.s + 0.03, rawScore: best.s,
-              bgLum: best.bgLum, ambiguous: !!best.rival && best.s - best.rival.s < 0.03, slot: true });
-          }
+          // a dimmed colourless picture must not pass for an item that is grey by itself: those are brighter
+          const maybeGray = !!opts.grayed && isGrayed(cell0);
+          if (!find(group, c => c, maybeGray ? 0.75 : minContrast, false) && maybeGray) find(grayRefs(group), toGray, 0.3, true);
         }
       }
     }
